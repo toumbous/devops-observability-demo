@@ -1,0 +1,52 @@
+groups:
+  - name: traffic-and-health-alerts
+    rules:
+      # Υψηλός ρυθμός requests - προειδοποίηση
+      - alert: HighRequestRate
+        expr: rate(demo_request_count_total[1m]) > 10
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High request rate detected"
+          description: "Request rate is above 10 req/s for more than 1 minute."
+
+      # Πολύ υψηλός ρυθμός - πιθανή DOS
+      - alert: PossibleDOSAttack
+        expr: rate(demo_request_count_total[1m]) > 50
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Possible DoS attack"
+          description: "Request rate is above 50 req/s for 30 seconds. Check for potential DoS/DDoS."
+
+      # Μέση latency υψηλή για αρκετή ώρα
+      - alert: HighLatency
+        expr: (rate(demo_request_latency_seconds_sum[5m]) / rate(demo_request_latency_seconds_count[5m])) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High request latency"
+          description: "Average request latency is above 0.5 seconds over the last 5 minutes."
+
+      # Η εφαρμογή φαίνεται down στο Prometheus
+      - alert: AppDown
+        expr: up{job="flask_app"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Application is down"
+          description: "The 'flask_app' target has been down for at least 30 seconds."
+
+      # Πολύ χαμηλό traffic για πολλή ώρα (ίσως κάτι έσπασε μπροστά - DNS, proxy κτλ)
+      - alert: LowTraffic
+        expr: rate(demo_request_count_total[10m]) < 0.01
+        for: 10m
+        labels:
+          severity: info
+        annotations:
+          summary: "Very low traffic"
+          description: "Request rate has been close to zero for at least 10 minutes. Check if the service is reachable."
